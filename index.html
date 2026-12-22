@@ -387,7 +387,7 @@ function render() {
     (own && own.status === 'ok' ? '완성품 시세 ' + won(own.avg) + '펩 (' + esc(own.trades) + '건)' : own ? '완성품 거래 기록 없음' : '완성품 시세 불러오는 중') +
     (item.tags && item.tags.length ? ' · ' + esc(item.tags.slice(0, 3).join(', ')) : '') + '</div></div></div>';
   if (!item.recipes.length) {
-    v.innerHTML = '<div class="card">' + crumb + head + '<div class="empty">' + (item.missing ? '이 아이템은 미리보기에 저장된 데이터에 없어요. server.js로 실행한 실시간 버전에서는 아이템 사전에서 바로 재료를 읽어 와요.' : '이 아이템은 아이템 사전에 제작·교환 재료가 등록되어 있지 않아요.') +
+    v.innerHTML = '<div class="card">' + crumb + head + '<div class="empty">' + (item.missing ? '이 아이템은 저장된 데이터에 아직 없어요. 아이템 사전에 제작·교환 재료가 등록되지 않았거나 최근에 추가된 아이템이에요.' : '이 아이템은 아이템 사전에 제작·교환 재료가 등록되어 있지 않아요.') +
       (item.otherSources && item.otherSources.some((x) => /조합소/.test(x)) ? '<br>조합소에서 무작위로 나오는 아이템이라 정해진 재료 조합이 없어요.' : '') +
       (item.otherSources && item.otherSources.length ? '<br>다른 획득 방법: ' + esc(item.otherSources.slice(0, 4).join(' / ')) : '') + '</div></div>';
     return;
