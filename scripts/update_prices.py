@@ -65,21 +65,32 @@ def main(path="snapshot.js"):
     src = open(path, encoding="utf-8").read()
     snap = json.loads(src.split("=", 1)[1].rstrip().rstrip(";"))
     ids = sorted(int(k) for k in snap["prices"])
-    m = Market()
+    from concurrent.futures import ThreadPoolExecutor
+    markets = [Market() for _ in range(3)]  # 얍카에 무리가 가지 않게 동시에 3개까지만
     out, ok, failed = {}, 0, 0
-    for i, x in enumerate(ids):
+
+    def one(job):
+        i, x = job
         try:
-            p = price(m, x)
-        except Exception as e:  # 한 아이템 실패는 어제 시세를 그대로 둡니다
-            failed += 1
-            p = snap["prices"][str(x)]
-        if p["status"] == "maintenance":
-            sys.exit("얍카 시세 갱신 시간이라 다음에 다시 시도합니다")
-        out[str(x)] = p
-        ok += p["status"] == "ok"
-        if i % 100 == 0:
-            print(i, len(ids), flush=True)
-        time.sleep(0.25)
+            p = price(markets[i % 3], x)
+        except Exception:  # 한 아이템 실패는 어제 시세를 그대로 둡니다
+            return x, None
+        time.sleep(0.2)
+        return x, p
+
+    with ThreadPoolExecutor(3) as pool:
+        for n, (x, p) in enumerate(pool.map(one, enumerate(ids))):
+            if p is None:
+                failed += 1
+                p = snap["prices"][str(x)]
+                if failed >= 30 and failed > n * 0.8:
+                    sys.exit("얍카가 요청을 거의 다 거절해서 멈춥니다 (%d/%d)" % (failed, n + 1))
+            if p["status"] == "maintenance":
+                sys.exit("얍카 시세 갱신 시간이라 다음에 다시 시도합니다")
+            out[str(x)] = p
+            ok += p["status"] == "ok"
+            if n % 100 == 0:
+                print(n, len(ids), flush=True)
     if failed > len(ids) // 2:
         sys.exit("절반 넘게 실패해서 저장하지 않습니다 (%d/%d)" % (failed, len(ids)))
     snap["prices"] = out
