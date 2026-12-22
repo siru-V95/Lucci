@@ -2,7 +2,10 @@ name: 시세 갱신 및 페이지 배포
 
 on:
   schedule:
-    - cron: "40 21 * * *"   # 매일 오전 6시 40분(한국 시간), 얍카 점검이 끝난 뒤
+    # 매일 오전 6시 40분(한국 시간), 얍카 점검이 끝난 뒤. 얍카가 막으면 7시 40분·9시 40분에 다시 시도합니다.
+    - cron: "40 21 * * *"
+    - cron: "40 22 * * *"
+    - cron: "40 0 * * *"
   workflow_dispatch:
   push:
     branches: [main]
@@ -26,7 +29,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: 얍카 시세 받기
-        run: python scripts/update_prices.py snapshot.js
+        run: python scripts/update_prices.py snapshot.js ${{ github.event_name == 'workflow_dispatch' && '--force' || '' }}
       - name: 바뀐 시세 저장
         run: |
           git config user.name "github-actions[bot]"

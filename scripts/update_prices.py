@@ -19,7 +19,16 @@ class Market:
         self.refresh()
 
     def refresh(self):
-        html = self.op.open(urllib.request.Request(PAGE, headers={"User-Agent": UA}), timeout=30).read().decode()
+        # 얍카가 가끔 클라우드 서버의 접속을 막아서(403), 몇 번 기다렸다 다시 시도합니다.
+        for attempt in range(6):
+            try:
+                html = self.op.open(urllib.request.Request(PAGE, headers={"User-Agent": UA}), timeout=30).read().decode()
+                break
+            except urllib.error.HTTPError as e:
+                if e.code not in (403, 429, 503) or attempt == 5:
+                    raise
+                print("얍카가 접속을 거절해서 기다립니다", e.code, flush=True)
+                time.sleep(30 * (attempt + 1))
         m = re.search(r'g5_ajax_token = "([^"]+)"', html)
         if not m:
             raise RuntimeError("얍카 페이지에서 토큰을 찾지 못했습니다")
@@ -66,7 +75,11 @@ def main(path="snapshot.js"):
     snap = json.loads(src.split("=", 1)[1].rstrip().rstrip(";"))
     ids = sorted(int(k) for k in snap["prices"])
     from concurrent.futures import ThreadPoolExecutor
-    markets = [Market() for _ in range(3)]  # 얍카에 무리가 가지 않게 동시에 3개까지만
+    today = (datetime.datetime.utcnow() + datetime.timedelta(hours=9 - 6)).strftime("%Y-%m-%d")
+    if "--force" not in sys.argv and snap.get("generated", "") >= today + " 06:00":
+        print("오늘 시세는 이미 받았습니다", snap["generated"]); return
+    m = Market()
+    markets = [m, m, m]  # 한 세션을 같이 쓰고, 얍카에 무리가 가지 않게 동시에 3개까지만
     out, ok, failed = {}, 0, 0
 
     def one(job):
@@ -102,4 +115,4 @@ def main(path="snapshot.js"):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:])
+    main(*[a for a in sys.argv[1:] if not a.startswith("--")])

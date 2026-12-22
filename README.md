@@ -4,7 +4,7 @@
 
 - `index.html`: 화면. 같은 폴더의 `snapshot.js`(아이템 레시피·이름·아이콘·시세)를 읽어 계산합니다.
 - `scripts/update_prices.py`: 얍카 마트거래현황에서 최근 7일 시세를 받아 `snapshot.js`의 시세만 새로 씁니다.
-- `.github/workflows/pages.yml`: 매일 오전 6시 40분(한국 시간)에 시세를 갱신하고 GitHub Pages에 배포합니다. Actions 탭에서 직접 실행할 수도 있습니다.
+- `.github/workflows/pages.yml`: 매일 오전 6시 40분(한국 시간)에 시세를 갱신하고(얍카가 막으면 7시 40분·9시 40분에 다시 시도) GitHub Pages에 배포합니다. Actions 탭에서 직접 실행할 수도 있습니다.
 
 얍카 시세는 하루에 한 번 바뀌므로, 페이지는 얍카에 직접 묻지 않고 하루 한 번 받아 둔 시세를 씁니다.
 데이터 출처: 얍카 아이템 사전, 마트거래현황.
