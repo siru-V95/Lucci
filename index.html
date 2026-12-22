@@ -372,7 +372,7 @@ function srcText(u) {
   if (u.src === 'manual') return '<span class="src manual">직접 입력 · <a data-reset>시세로</a></span>';
   if (u.src === 'shop') return '<span class="src">상점 판매가 (커뮤니티 글 기준)</span>';
   if (u.src === 'loading') return '<span class="src">시세 불러오는 중</span>';
-  if (u.src === 'market') return '<span class="src">' + (u.p.stale ? '지난 시세(' + esc(u.p.fetchedAt || '') + ') · ' : '') + (u.p.saved ? '저장된 시세(' + (SNAPDATA ? SNAPDATA.day : 7) + '일) · ' : '') + esc(u.p.trades) + '건 거래 · 최근 ' + esc(u.p.lastDate || '') + '</span>';
+  if (u.src === 'market') return '<span class="src">' + (u.p.stale ? '지난 시세(' + esc(u.p.fetchedAt || '') + ') · ' : '') + (u.p.saved ? (SNAP ? '' : '저장된 시세(' + (SNAPDATA ? SNAPDATA.day : 7) + '일) · ') : '') + esc(u.p.trades) + '건 거래 · 최근 ' + esc(u.p.lastDate || '') + '</span>';
   if (u.src === 'maintenance') return '<span class="src warn">시세 갱신 시간 · 직접 입력</span>';
   if (u.src === 'error') return '<span class="src warn">시세 오류 · 직접 입력</span>';
   return '<span class="src warn">거래 기록 없음 · 직접 입력</span>';
@@ -615,7 +615,7 @@ async function boot() {
     SNAP = SNAPDATA; api = snapApi;
     if (SNAP.sprite) document.documentElement.style.setProperty('--sprite', 'url(' + SNAP.sprite + ')');
     $('day').disabled = true; $('day').title = '저장된 시세는 최근 ' + SNAP.day + '일 기준입니다.'; $('day').value = String(SNAP.day);
-    $('mode').textContent = '저장된 시세 (' + SNAP.generated + ' 기준, 최근 ' + SNAP.day + '일)';
+    $('mode').textContent = '시세 ' + SNAP.generated + ' 기준 (최근 ' + SNAP.day + '일 평균, 매일 아침 갱신)';
   }
   drawRecent();
   // 첫 화면은 아무것도 불러오지 않고 고르라는 안내만 보여 줍니다.
