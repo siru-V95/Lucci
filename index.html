@@ -123,6 +123,10 @@ footer{font-size:13px;color:var(--sub);padding-bottom:36px}
 .slot.done{border-color:var(--good)}.slot.done .pb{background:var(--good)}
 .slot .cnt{position:absolute;right:3px;top:1px;font-size:10px;color:#fff;text-shadow:0 1px 2px #000}
 .inv .note{margin:10px 0 0;font-size:12px}
+.invio{display:flex;gap:6px;margin-top:10px}.invio button{flex:1;height:34px;font-size:13px;border-radius:9px;background:transparent;color:var(--ink);border:1px solid var(--line);cursor:pointer}.invio button:hover{border-color:var(--acc)}
+.invpanel{margin-top:10px;display:grid;gap:8px;font-size:12px;color:var(--sub)}.invpanel textarea{width:100%;min-height:84px;resize:vertical;font:12px/1.4 ui-monospace,monospace;padding:8px;border-radius:9px;border:1px solid var(--line);background:var(--soft);color:var(--ink);word-break:break-all;box-sizing:border-box}
+.invpanel .row2{display:flex;gap:6px;flex-wrap:wrap}.invpanel .row2>*{flex:1;white-space:nowrap;height:34px;font-size:13px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;display:grid;place-items:center;min-width:80px}
+.invpanel .row2 .pri{background:var(--hero);color:var(--hero-ink);border-color:var(--hero)}.invpanel .msg{color:var(--acc)}.invpanel .msg.bad{color:var(--bad)}
 .invtip{position:fixed;z-index:30;min-width:170px;max-width:240px;background:var(--hero);color:var(--hero-ink);border-radius:12px;padding:12px 14px;box-shadow:0 12px 30px rgb(0 0 0/.3);font-size:13px;pointer-events:none}
 .invtip .tp{font-size:26px;font-weight:700;margin:4px 0 6px}.invtip .bar{background:#343a46}.invtip .ts{margin-top:8px;color:#cfd4dc;line-height:1.5}.invtip .th{margin-top:8px;font-size:11px;color:#a9b0bc}
 .head .invbtn{margin-left:auto;height:40px;font-size:14px;padding:0 16px}
@@ -514,6 +518,28 @@ async function openCombo(key, push) {
 // 만들고 싶은 아이템을 담아 두고, 재료마다 모은 개수를 적으면 달성률을 보여 줍니다(이 기기에 저장).
 const goalOf = (id) => state.inv.find((x) => x.id === Number(id));
 const saveInv = () => save('ycc.inv', state.inv);
+// 인벤토리 내보내기/불러오기: 코드(텍스트) 또는 .json 파일로 다른 기기에 옮깁니다.
+let invPanel = null, invMsg = '';
+const invCode = () => 'LUCCI1:' + btoa(unescape(encodeURIComponent(JSON.stringify(state.inv))));
+function parseInv(text) {
+  text = String(text || '').trim();
+  let json = text;
+  if (/^LUCCI1:/.test(text)) json = decodeURIComponent(escape(atob(text.slice(7).replace(/\s+/g, ''))));
+  const d = JSON.parse(json), list = Array.isArray(d) ? d : d && d.inv;
+  if (!Array.isArray(list)) throw new Error('bad');
+  return list.filter((g) => g && Number(g.id) > 0).map((g) => ({ id: Number(g.id), name: String(g.name || ''), recipe: Number(g.recipe) || 0, times: Math.max(1, Number(g.times) || 1),
+    owned: Object.fromEntries(Object.entries(g.owned || {}).map(([k, v]) => [k, Math.max(0, Number(v) || 0)]).filter(([, v]) => v > 0)) }));
+}
+function importInv(text) {
+  let list;
+  try { list = parseInv(text); } catch (e) { invMsg = '!코드를 읽지 못했어요. 내보내기에서 받은 코드나 파일인지 확인해 주세요.'; drawInv(); return; }
+  if (!list.length) { invMsg = '!담긴 아이템이 없는 코드예요.'; drawInv(); return; }
+  let added = 0, updated = 0;
+  for (const g of list) { const i = state.inv.findIndex((x) => x.id === g.id); if (i >= 0) { state.inv[i] = g; updated++; } else { state.inv.push(g); added++; } }
+  saveInv(); invPanel = null; invMsg = '';
+  drawInv(); if (state.item) open(state.item.id, 'goal');
+  $('invio-done').textContent = '불러왔어요: 새로 ' + added + '개' + (updated ? ', 바뀐 ' + updated + '개' : '');
+}
 function goalProgress(goal, r, c) {
   let need = 0, got = 0, left = 0, kinds = 0, kindsDone = 0;
   c.rows.forEach((row) => {
@@ -548,7 +574,11 @@ function drawInv() {
   }
   $('inv').innerHTML = '<div class="invhead"><b>목표 인벤토리</b><span>' + state.inv.length + '개</span></div>' +
     '<ul class="slots">' + cells.join('') + '</ul>' +
-    '<p class="note">' + (state.inv.length ? (matchMedia('(hover: hover)').matches ? '마우스를 올리면 달성률, 두 번 누르면 상세 화면이 열려요.' : '한 번 누르면 달성률, 한 번 더 누르면 상세 화면이 열려요.') : '아이템 상세 화면에서 "인벤토리에 추가"를 누르면 여기에 담겨요.') + '</p>';
+    '<p class="note">' + (state.inv.length ? (matchMedia('(hover: hover)').matches ? '마우스를 올리면 달성률, 두 번 누르면 상세 화면이 열려요.' : '한 번 누르면 달성률, 한 번 더 누르면 상세 화면이 열려요.') : '아이템 상세 화면에서 "인벤토리에 추가"를 누르면 여기에 담겨요.') + '</p>' +
+    '<div class="invio"><button type="button" data-io="export"' + (state.inv.length ? '' : ' disabled') + '>내보내기</button><button type="button" data-io="import">불러오기</button></div>' +
+    (invPanel === 'export' ? '<div class="invpanel"><span>이 코드를 다른 PC나 휴대폰의 "불러오기"에 붙여 넣으세요.</span><textarea id="invcode" readonly>' + esc(invCode()) + '</textarea><div class="row2"><button type="button" class="pri" data-io="copy">코드 복사</button><button type="button" data-io="file">파일 저장</button></div><span class="msg" id="invio-done"></span></div>' :
+     invPanel === 'import' ? '<div class="invpanel"><span>내보내기로 받은 코드를 붙여 넣거나 파일을 고르세요. 같은 아이템은 불러온 내용으로 바뀌어요.</span><textarea id="invpaste" placeholder="LUCCI1:..."></textarea><div class="row2"><button type="button" class="pri" data-io="load">불러오기</button><label>파일 선택<input type="file" id="invfile" accept=".json,.txt,application/json,text/plain" hidden></label></div>' + (invMsg ? '<span class="msg' + (invMsg[0] === '!' ? ' bad' : '') + '">' + esc(invMsg.replace(/^!/, '')) + '</span>' : '') + '</div>' :
+     '<span class="msg" id="invio-done" style="display:block;margin-top:6px;font-size:12px;color:var(--acc)"></span>');
 }
 function showTip(li) {
   const g = goalOf(li.dataset.goal); if (!g) return;
@@ -708,6 +738,23 @@ $('inv').addEventListener('click', (e) => {
   if (tipFor === li.dataset.goal && !$('invtip').hidden) { tipFor = null; openGoal(li.dataset.goal); }
   else { tipFor = li.dataset.goal; showTip(li); }
 });
+$('inv').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-io]'); if (!b) return;
+  const io = b.dataset.io;
+  if (io === 'export' || io === 'import') { invPanel = invPanel === io ? null : io; invMsg = ''; drawInv(); if (invPanel === 'export') $('invcode').select(); if (invPanel === 'import') $('invpaste').focus(); return; }
+  if (io === 'copy') {
+    const t = $('invcode'); let ok = false;
+    try { await navigator.clipboard.writeText(t.value); ok = true; } catch (err) { t.select(); try { ok = document.execCommand('copy'); } catch (er) {} }
+    $('invio-done').textContent = ok ? '복사했어요. 다른 기기에서 불러오기에 붙여 넣으세요.' : '코드를 길게 눌러 직접 복사해 주세요.'; return;
+  }
+  if (io === 'file') {
+    const url = URL.createObjectURL(new Blob([JSON.stringify({ app: 'lucci-inventory', v: 1, exported: new Date().toISOString(), inv: state.inv }, null, 1)], { type: 'application/json' }));
+    const a = document.createElement('a'); a.href = url; a.download = '루찌-인벤토리-' + new Date().toISOString().slice(0, 10) + '.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    $('invio-done').textContent = '파일을 저장했어요.'; return;
+  }
+  if (io === 'load') importInv($('invpaste').value);
+});
+$('inv').addEventListener('change', async (e) => { if (e.target.id === 'invfile' && e.target.files[0]) importInv(await e.target.files[0].text()); });
 $('inv').addEventListener('focusin', (e) => { const li = e.target.closest('[data-goal]'); if (li) showTip(li); });
 $('inv').addEventListener('focusout', hideTip);
 $('inv').addEventListener('keydown', (e) => { const li = e.target.closest('[data-goal]'); if (li && e.key === 'Enter') openGoal(li.dataset.goal); });
