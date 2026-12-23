@@ -110,8 +110,36 @@ td.name a,.combo a{cursor:pointer}
 @media(max-width:700px){.combos button{grid-template-columns:minmax(0,1fr) auto}.combos .cm{grid-column:1}}
 .empty.pick{display:grid;gap:8px;padding:56px 24px}.empty.pick b{font-size:20px;color:var(--ink,inherit)}
 footer{font-size:13px;color:var(--sub);padding-bottom:36px}
+.layout{display:grid;grid-template-columns:264px minmax(0,1fr);gap:20px;align-items:start}
+.maincol{min-width:0;display:grid;gap:0}
+.inv{position:sticky;top:16px;padding:16px}
+.invhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}.invhead b{font-size:15px}.invhead span{font-size:12px;color:var(--sub)}
+.slots{list-style:none;margin:0;padding:8px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;background:var(--hero);border-radius:12px}
+.slot{position:relative;aspect-ratio:1;min-width:0;border-radius:8px;background:#232833;border:1px solid #343a46;display:grid;place-items:center;overflow:hidden;cursor:pointer;outline:none}
+.slot.blank{cursor:default;background:#1a1e26;border-color:#262b35}
+.slot .ic{width:34px;height:34px;background:transparent;border:0;border-radius:0}
+.slot:hover,.slot:focus-visible,.slot.cur{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.slot .pb{position:absolute;left:0;bottom:0;height:4px;background:var(--acc)}
+.slot.done{border-color:var(--good)}.slot.done .pb{background:var(--good)}
+.slot .cnt{position:absolute;right:3px;top:1px;font-size:10px;color:#fff;text-shadow:0 1px 2px #000}
+.inv .note{margin:10px 0 0;font-size:12px}
+.invtip{position:fixed;z-index:30;min-width:170px;max-width:240px;background:var(--hero);color:var(--hero-ink);border-radius:12px;padding:12px 14px;box-shadow:0 12px 30px rgb(0 0 0/.3);font-size:13px;pointer-events:none}
+.invtip .tp{font-size:26px;font-weight:700;margin:4px 0 6px}.invtip .bar{background:#343a46}.invtip .ts{margin-top:8px;color:#cfd4dc;line-height:1.5}.invtip .th{margin-top:8px;font-size:11px;color:#a9b0bc}
+.head .invbtn{margin-left:auto;height:40px;font-size:14px;padding:0 16px}
+.goal{border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px}
+.goal .k{font-size:13px;color:var(--sub)}.goal .v{font-size:30px;font-weight:700;margin:4px 0 8px}.goal .s{font-size:13px;color:var(--sub);margin-top:8px}
+.bar.big{height:8px}
+.goal .gt{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:var(--sub)}.goal .gt input{height:36px;width:90px;font-size:15px}
+td.own input{height:40px;width:90px}td.own .src{text-align:left}
+@media(max-width:880px){.layout{grid-template-columns:minmax(0,1fr);gap:14px}.maincol{display:contents}.maincol>section:first-child{order:0}.inv{position:static;order:1}#view{order:2}.slots{grid-template-columns:repeat(auto-fill,minmax(46px,1fr))}.slot.blank:nth-child(n+11){display:none}}
 .mbar{display:none}
+@media(max-width:1440px) and (min-width:601px){.grid{grid-template-columns:minmax(0,1fr)}.sum{position:static;order:-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;align-items:start}.sum>*{margin:0!important}}
 @media(max-width:600px){
+.stack.hasown tr{grid-template-columns:auto minmax(0,.8fr) minmax(0,1fr) auto}
+.stack.hasown td.own{display:flex;flex-direction:column}.stack.hasown td.own input{width:100%;height:38px;font-size:15px}
+.stack.hasown td:nth-child(4){display:flex;flex-direction:column}.stack.hasown td:nth-child(4) input{height:38px;width:100%;font-size:15px}.stack.hasown td:nth-child(4) .src{font-size:11px}
+.head{flex-wrap:wrap!important}.head .invbtn{margin-left:0;flex-basis:100%}
+
 header{padding-top:22px;padding-bottom:76px}
 h1{font-size:25px}header p,header .src-note{display:none}
 main{margin-top:-56px}
@@ -165,7 +193,9 @@ footer{padding-bottom:100px}
 </header>
 
 <main class="band">
-  <div class="wrap">
+  <div class="wrap layout">
+    <aside class="card inv" id="inv" aria-label="목표 인벤토리"></aside>
+    <div class="maincol">
     <section class="card" aria-label="아이템 검색">
       <form class="search" id="f" autocomplete="off">
         <input type="search" id="q" placeholder="아이템 이름 (예: UFO마차, 빵)" aria-label="아이템 이름" role="combobox" aria-expanded="false" aria-controls="sug">
@@ -193,8 +223,10 @@ footer{padding-bottom:100px}
       <div class="recent" id="recent"></div>
     </section>
     <section id="view" aria-live="polite"></section>
+    </div>
   </div>
 </main>
+<div class="invtip" id="invtip" role="tooltip" hidden></div>
 <footer class="band"><div class="wrap">
   아이템·재료 정보는 얍카 아이템 사전, 시세는 얍카 마트거래현황(실제 사용자 거래)에서 가져옵니다. 수표 1장 = 1,000만 펩으로 환산합니다. 오후 11시 30분 ~ 오전 6시에는 새 시세를 불러오지 못할 수 있어요.
 </div></footer>
@@ -245,6 +277,7 @@ const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } cat
 const state = {
   manual: load('ycc.manual', {}),      // 재료 id → 직접 입력 단가
   recent: load('ycc.recent', []),      // [{id,name}]
+  inv: load('ycc.inv', []),            // 목표 인벤토리 [{id,name,recipe,times,owned:{재료id:개수}}]
   stack: [],                           // 재료 → 제작비 확인용 이동 경로 [{id, recipe}]
   item: null, recipe: 0, prices: {}, icons: {},
 };
@@ -338,8 +371,8 @@ function icon(id, cls) {
 }
 
 // ---------- 계산 ----------
-function compute(recipe) {
-  const times = Math.max(1, Number($('times').value) || 1);
+function compute(recipe, timesOverride) {
+  const times = Math.max(1, Number(timesOverride ?? $('times').value) || 1);
   const rows = []; let total = recipe.peb * times; let missing = 0;
   recipe.groups.forEach((g, gi) => {
     const items = g.items.map((it) => ({ ...it, u: unitOf(it.id) }));
@@ -385,7 +418,8 @@ function render() {
   const own = state.prices[item.id];
   const head = item.comboView ? '<div class="head"><div><h2>' + esc(item.name) + '</h2><div class="meta">조합소 조합 · 넣는 재료를 시세로 계산하고, 나올 수 있는 결과물 시세를 같이 보여 드려요.</div></div></div>' : '<div class="head">' + icon(item.id, 'big') + '<div><h2>' + esc(item.name) + '</h2><div class="meta">' +
     (own && own.status === 'ok' ? '완성품 시세 ' + won(own.avg) + '펩 (' + esc(own.trades) + '건)' : own ? '완성품 거래 기록 없음' : '완성품 시세 불러오는 중') +
-    (item.tags && item.tags.length ? ' · ' + esc(item.tags.slice(0, 3).join(', ')) : '') + '</div></div></div>';
+    (item.tags && item.tags.length ? ' · ' + esc(item.tags.slice(0, 3).join(', ')) : '') + '</div></div>' +
+    (item.recipes.length ? '<button type="button" class="' + (goalOf(item.id) ? 'ghost ' : '') + 'invbtn" id="invtoggle">' + (goalOf(item.id) ? '인벤토리에서 빼기' : '+ 인벤토리에 추가') + '</button>' : '') + '</div>';
   if (!item.recipes.length) {
     v.innerHTML = '<div class="card">' + crumb + head + '<div class="empty">' + (item.missing ? '이 아이템은 저장된 데이터에 아직 없어요. 아이템 사전에 제작·교환 재료가 등록되지 않았거나 최근에 추가된 아이템이에요.' : '이 아이템은 아이템 사전에 제작·교환 재료가 등록되어 있지 않아요.') +
       (item.otherSources && item.otherSources.some((x) => /조합소/.test(x)) ? '<br>조합소에서 무작위로 나오는 아이템이라 정해진 재료 조합이 없어요.' : '') +
@@ -395,13 +429,17 @@ function render() {
   const r = item.recipes[Math.min(state.recipe, item.recipes.length - 1)];
   const tabs = item.recipes.length > 1 ? '<div class="tabs" role="group" aria-label="제작 방법">' + item.recipes.map((x, i) =>
     '<button type="button" data-tab="' + i + '" aria-pressed="' + (i === state.recipe) + '">' + esc(tabLabel(item.recipes, i)) + '</button>').join('') + '</div>' : '';
-  const c = compute(r);
-  const body = c.rows.map((row) => row.header ? '<tr class="grp"><td colspan="4">' + esc(row.header) + '</td></tr>' :
+  const goal = goalOf(item.id);
+  if (goal && goal.recipe !== state.recipe) { goal.recipe = state.recipe; saveInv(); }
+  const c = compute(r, goal ? goal.times : undefined);
+  const g = goal ? goalProgress(goal, r, c) : null;
+  const ownTd = (row) => goal ? '<td class="own"><input type="number" min="0" inputmode="numeric" data-own="' + row.it.id + '" value="' + (goal.owned[row.it.id] ?? '') + '" placeholder="0" aria-label="' + esc(row.it.name) + ' 모은 개수"><span class="src">' + (row.on ? Math.min(100, Math.round((goal.owned[row.it.id] || 0) / row.qty * 100)) + '%' : '') + '</span></td>' : '';
+  const body = c.rows.map((row) => row.header ? '<tr class="grp"><td colspan="' + (goal ? 5 : 4) + '">' + esc(row.header) + '</td></tr>' :
     '<tr class="' + (row.on ? '' : 'off') + '" data-id="' + row.it.id + '"><td class="name"><span class="row">' + icon(row.it.id) + '<a data-open="' + row.it.id + '" title="이 재료 제작비 보기">' + esc(row.it.name) + '</a></span></td>' +
-    '<td class="num">' + row.qty.toLocaleString() + '개</td>' +
+    '<td class="num">' + row.qty.toLocaleString() + '개</td>' + ownTd(row) +
     '<td><input class="price" type="number" min="0" inputmode="numeric" id="p-' + row.gi + '-' + row.it.id + '" data-price="' + row.it.id + '" value="' + (row.it.u.v == null ? '' : Math.round(row.it.u.v)) + '" placeholder="단가" aria-label="' + esc(row.it.name) + ' 단가">' + srcText(row.it.u) + '</td>' +
     '<td class="num">' + (row.c == null ? '-' : won(row.c)) + '</td></tr>').join('');
-  const fee = r.peb ? '<tr><td class="name"><span class="row"><span class="ic"></span>제작 수수료 (PEB)</span></td><td></td><td></td><td class="num">' + won(r.peb * c.times) + '</td></tr>' : '';
+  const fee = r.peb ? '<tr><td class="name"><span class="row"><span class="ic"></span>제작 수수료 (PEB)</span></td><td></td>' + (goal ? '<td></td>' : '') + '<td></td><td class="num">' + won(r.peb * c.times) + '</td></tr>' : '';
   const sell = own && own.status === 'ok' ? own.avg : null;
   const base = c.expected ?? c.perUnit;
   const diff = sell != null ? sell - base : null;
@@ -415,10 +453,11 @@ function render() {
   const mbar = '<div class="mbar" role="region" aria-label="요약"><div><span>' + (isCombo ? '조합 비용' : '총 제작비') + '</span><b class="num">' + won(c.total) + '펩</b></div><em class="' + (!isCombo && !c.missing && diff != null ? (diff >= 0 ? 'pos' : 'neg') : '') + '">' + esc(verdict) + '</em><button type="button" data-jump>자세히</button></div>';
   v.innerHTML = mbar + '<div class="card">' + crumb + head + tabs +
     '<div class="rmeta">' + (r.combo ? '출처: <a href="' + esc(r.combo.source.url) + '" target="_blank" rel="noopener">' + esc(r.combo.source.title) + '</a> (' + esc(r.combo.source.date) + ') · ' + esc(r.combo.note) + '</div><div class="rmeta" style="display:none">' : '') + esc(r.label) + (r.time ? ' · 제작 시간 ' + esc(r.time) : '') + (r.condition ? ' · 보유 조건: ' + esc(r.condition) + ' (소모 안 함)' : '') + (r.outputCount > 1 ? ' · 1회에 ' + r.outputCount + '개 완성' : '') + (r.chance ? ' · 성공 확률 ' + (r.chance * 100).toFixed(2) + '%' : '') + '</div>' +
-    '<div class="grid"><div class="scroll"><table class="stack"><thead><tr><th>재료</th><th>수량</th><th>단가 (펩)</th><th>소계</th></tr></thead><tbody>' + body + fee + '</tbody></table>' +
+    '<div class="grid"><div class="scroll"><table class="stack' + (goal ? ' hasown' : '') + '"><thead><tr><th>재료</th><th>수량</th>' + (goal ? '<th>모은 개수</th>' : '') + '<th>단가 (펩)</th><th>소계</th></tr></thead><tbody>' + body + fee + '</tbody></table>' +
     (c.missing ? '<div class="warnbox">시세가 없는 재료 ' + c.missing + '개는 합계에서 빠져 있어요. 단가 칸에 직접 넣으면 바로 반영돼요.</div>' : '') +
     '<p class="note">재료 이름을 누르면 그 재료를 직접 만들 때 비용을 볼 수 있어요. 단가 칸을 고치면 그 값이 기억돼요.</p></div>' +
-    '<aside class="sum"><div class="total"><div class="k">' + (r.combo && !r.combo.sure ? '조합 비용' : '총 제작비') + (c.times > 1 ? ' (' + c.times + '회)' : '') + '</div><div class="v num">' + won(c.total) + '펩</div><div class="s">' + [c.made > 1 ? '개당 ' + won(c.perUnit) + '펩' : '', check(c.total)].filter(Boolean).join(' · ') + '</div></div>' +
+    '<aside class="sum">' + (g ? '<div class="goal"><div class="k">목표 달성률' + (goal.times > 1 ? ' (' + goal.times + '개 만들기)' : '') + '</div><div class="v num">' + g.pct + '%</div><div class="bar big"><i style="width:' + g.pct + '%"></i></div><div class="s">재료 ' + g.got.toLocaleString() + ' / ' + g.need.toLocaleString() + '개 모음 · ' + g.kindsDone + '/' + g.kinds + '종 완료' + (g.left > 0 ? ' · 모자란 재료를 사면 ' + won(g.left) + '펩' : '') + '</div>' +
+      '<label class="gt">만들 개수 <input type="number" min="1" max="9999" id="goaltimes" value="' + goal.times + '"></label></div>' : '') + '<div class="total"><div class="k">' + (r.combo && !r.combo.sure ? '조합 비용' : '총 제작비') + (c.times > 1 ? ' (' + c.times + '회)' : '') + '</div><div class="v num">' + won(c.total) + '펩</div><div class="s">' + [c.made > 1 ? '개당 ' + won(c.perUnit) + '펩' : '', check(c.total)].filter(Boolean).join(' · ') + '</div></div>' +
     (r.combo && !r.combo.sure ? comboResults(r.combo, c) : '<dl>' + (c.expected ? '<dt>성공 확률 반영 개당 기대 비용</dt><dd class="num">' + won(c.expected) + '펩</dd>' : '') +
     '<dt>완성품 시세</dt><dd class="num">' + (sell != null ? won(sell) + '펩' : '거래 없음') + '</dd>' +
     (diff != null && c.missing ? '<dt>판단</dt><dd>시세 없는 재료를 채우면 계산돼요</dd>' : '') + (diff != null && !c.missing ? '<dt>개당 차익 (시세 − 제작비)</dt><dd class="num ' + (diff >= 0 ? 'pos' : 'neg') + '">' + (diff >= 0 ? '+' : '') + won(diff) + '펩</dd><dt>판단</dt><dd>' + (diff >= 0 ? '만드는 게 ' + Math.round(diff / sell * 100) + '% 이득' : '사는 게 ' + Math.round(-diff / base * 100) + '% 저렴') + '</dd>' : '') +
@@ -463,6 +502,66 @@ async function openCombo(key, push) {
   const item = state.item;
   await loadPrices([...cb.inputs, ...cb.results].map((x) => x.id), () => { if (state.item === item) render(); });
 }
+// ---------- 목표 인벤토리 ----------
+// 만들고 싶은 아이템을 담아 두고, 재료마다 모은 개수를 적으면 달성률을 보여 줍니다(이 기기에 저장).
+const goalOf = (id) => state.inv.find((x) => x.id === Number(id));
+const saveInv = () => save('ycc.inv', state.inv);
+function goalProgress(goal, r, c) {
+  let need = 0, got = 0, left = 0, kinds = 0, kindsDone = 0;
+  c.rows.forEach((row) => {
+    if (row.header || !row.on) return;
+    const have = Math.min(row.qty, Math.max(0, Number(goal.owned[row.it.id]) || 0));
+    need += row.qty; got += have; kinds++; if (have >= row.qty) kindsDone++;
+    if (row.it.u.v != null) left += (row.qty - have) * row.it.u.v;
+  });
+  return { need, got, left, kinds, kindsDone, pct: need ? Math.floor(got / need * 100) : 0 };
+}
+// 인벤토리 칸용: 상세 화면을 열지 않아도 저장된 레시피·시세로 바로 계산합니다.
+function goalSummary(goal) {
+  const d = SD(), it = d && d.items[goal.id];
+  if (!it) return null;
+  const recipes = [...it.recipes, ...combosFor(goal.id)];
+  const r = recipes[Math.min(goal.recipe || 0, recipes.length - 1)];
+  if (!r) return null;
+  r.groups.forEach((g) => g.items.forEach((m) => { if (!state.prices[m.id] && d.prices[m.id]) state.prices[m.id] = d.prices[m.id]; }));
+  const c = compute(r, goal.times);
+  return { r, c, ...goalProgress(goal, r, c) };
+}
+const INV_SLOTS = 20;
+function drawInv() {
+  const n = Math.max(INV_SLOTS, Math.ceil((state.inv.length + 1) / 5) * 5);
+  const cells = [];
+  for (let i = 0; i < n; i++) {
+    const g = state.inv[i];
+    if (!g) { cells.push('<li class="slot blank"></li>'); continue; }
+    const p = goalSummary(g), pct = p ? p.pct : 0;
+    cells.push('<li class="slot' + (pct >= 100 ? ' done' : '') + (state.item && state.item.id === g.id ? ' cur' : '') + '" tabindex="0" data-goal="' + g.id + '" aria-label="' + esc(g.name) + ' 달성률 ' + pct + '%">' + icon(g.id) +
+      '<i class="pb" style="width:' + pct + '%"></i>' + (g.times > 1 ? '<b class="cnt">' + g.times + '</b>' : '') + '</li>');
+  }
+  $('inv').innerHTML = '<div class="invhead"><b>목표 인벤토리</b><span>' + state.inv.length + '개</span></div>' +
+    '<ul class="slots">' + cells.join('') + '</ul>' +
+    '<p class="note">' + (state.inv.length ? (matchMedia('(hover: hover)').matches ? '마우스를 올리면 달성률, 두 번 누르면 상세 화면이 열려요.' : '한 번 누르면 달성률, 한 번 더 누르면 상세 화면이 열려요.') : '아이템 상세 화면에서 "인벤토리에 추가"를 누르면 여기에 담겨요.') + '</p>';
+}
+function showTip(li) {
+  const g = goalOf(li.dataset.goal); if (!g) return;
+  const p = goalSummary(g), tip = $('invtip');
+  tip.innerHTML = '<b>' + esc(g.name) + (g.times > 1 ? ' × ' + g.times : '') + '</b>' + (p ? '<div class="tp num">' + p.pct + '%</div><div class="bar"><i style="width:' + p.pct + '%"></i></div>' +
+    '<div class="ts">재료 ' + p.got.toLocaleString() + ' / ' + p.need.toLocaleString() + '개 · ' + p.kindsDone + '/' + p.kinds + '종 완료' + (p.left > 0 ? '<br>모자란 재료 ' + won(p.left) + '펩' : '<br>재료를 다 모았어요') + '</div>' : '<div class="ts">레시피 정보 없음</div>') +
+    '<div class="th">' + (matchMedia('(hover: hover)').matches ? '두 번 누르면' : '한 번 더 누르면') + ' 상세 화면</div>';
+  tip.hidden = false;
+  const b = li.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = b.right + 10, y = b.top;
+  if (x + w > innerWidth - 8) x = Math.max(8, b.left + b.width / 2 - w / 2), y = b.bottom + 8;
+  if (y + h > innerHeight - 8) y = Math.max(8, b.top - h - 8);
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+}
+const hideTip = () => { $('invtip').hidden = true; };
+function openGoal(id) {
+  const g = goalOf(id); if (!g) return;
+  hideTip(); state.recipe = g.recipe || 0; $('q').value = g.name;
+  open(g.id, 'goal');
+  if (innerWidth <= 880) $('view').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
 // 탭 이름: "[교환 NPC - 부토리] ..." → "NPC 교환 · 부토리", 같은 이름이 여럿이면 번호를 붙입니다.
 function tabLabel(list, i) {
   if (list[i].combo) return '조합소 · 공식 조합';
@@ -494,14 +593,15 @@ async function open(id, push) {
     }
     const extra = combosFor(id);
     if (extra.length) item = { ...item, recipes: [...item.recipes, ...extra] };
-    state.item = item; state.recipe = push === 'back' ? state.recipe : 0;
-    if (!push) state.stack = [];
+    state.item = item; state.recipe = push === 'back' || push === 'goal' ? state.recipe : 0;
+    if (!push || push === 'goal') state.stack = [];
     remember(item);
     render();
     const ids = new Set([id]);
     item.recipes.forEach((r) => { r.groups.forEach((g) => g.items.forEach((it) => ids.add(it.id))); if (r.combo) r.combo.results.forEach((x) => ids.add(x.id)); });
     if (item.img) state.icons[id] = item.img;
     await loadPrices([...ids], () => { if (state.item === item) render(); });
+    drawInv();
   } catch (e) {
     $('view').innerHTML = '<div class="card empty">' + esc(e.message) + '</div>';
   }
@@ -561,6 +661,12 @@ $('view').addEventListener('click', (e) => {
   else if (t.dataset.open) open(t.dataset.open, true);
   else if (t.closest('[data-jump]')) document.querySelector('.sum').scrollIntoView({ behavior: 'smooth', block: 'start' });
   else if (t.closest('[data-combo]')) openCombo(t.closest('[data-combo]').dataset.combo, false);
+  else if (t.closest('#invtoggle')) {
+    const it = state.item, g = goalOf(it.id);
+    if (g) state.inv = state.inv.filter((x) => x !== g);
+    else state.inv.push({ id: it.id, name: it.name, recipe: state.recipe, times: Math.max(1, Number($('times').value) || 1), owned: {} });
+    saveInv(); render(); drawInv();
+  }
   else if (t.id === 'back') { const p = state.stack.pop(); state.recipe = p.recipe; if (p.comboKey) openCombo(p.comboKey, 'back'); else open(p.id, 'back'); }
   else if (t.id === 'usecost') {
     const c = compute(state.item.recipes[state.recipe]);
@@ -572,11 +678,33 @@ $('view').addEventListener('click', (e) => {
   }
 });
 $('view').addEventListener('change', (e) => {
+  const g = state.item && goalOf(state.item.id);
+  if (g && e.target.dataset.own) {
+    const n = Math.max(0, Math.floor(Number(e.target.value) || 0));
+    if (n) g.owned[e.target.dataset.own] = n; else delete g.owned[e.target.dataset.own];
+    saveInv(); render(); drawInv(); return;
+  }
+  if (g && e.target.id === 'goaltimes') { g.times = Math.max(1, Math.floor(Number(e.target.value) || 1)); saveInv(); render(); drawInv(); return; }
   const id = e.target.dataset.price; if (!id) return;
   const n = e.target.value === '' ? null : Number(e.target.value);
   if (n == null || !isFinite(n)) delete state.manual[id]; else state.manual[id] = n;
   save('ycc.manual', state.manual); render();
 });
+// 인벤토리 칸: 마우스를 올리면 달성률, 더블클릭하면 상세 화면. 휴대폰은 한 번 누르면 달성률, 한 번 더 누르면 상세 화면.
+let tipFor = null;
+$('inv').addEventListener('mouseover', (e) => { const li = e.target.closest('[data-goal]'); if (li && matchMedia('(hover: hover)').matches) { tipFor = li.dataset.goal; showTip(li); } });
+$('inv').addEventListener('mouseout', (e) => { if (!e.relatedTarget || !e.currentTarget.contains(e.relatedTarget) || !e.relatedTarget.closest('[data-goal]')) { if (matchMedia('(hover: hover)').matches) { hideTip(); tipFor = null; } } });
+$('inv').addEventListener('dblclick', (e) => { const li = e.target.closest('[data-goal]'); if (li) openGoal(li.dataset.goal); });
+$('inv').addEventListener('click', (e) => {
+  const li = e.target.closest('[data-goal]'); if (!li || matchMedia('(hover: hover)').matches) return;
+  if (tipFor === li.dataset.goal && !$('invtip').hidden) { tipFor = null; openGoal(li.dataset.goal); }
+  else { tipFor = li.dataset.goal; showTip(li); }
+});
+$('inv').addEventListener('focusin', (e) => { const li = e.target.closest('[data-goal]'); if (li) showTip(li); });
+$('inv').addEventListener('focusout', hideTip);
+$('inv').addEventListener('keydown', (e) => { const li = e.target.closest('[data-goal]'); if (li && e.key === 'Enter') openGoal(li.dataset.goal); });
+document.addEventListener('click', (e) => { if (!e.target.closest('#inv')) { hideTip(); tipFor = null; } });
+addEventListener('scroll', hideTip, { passive: true });
 // 최근 검색 버튼
 $('recent').addEventListener('click', (e) => {
   const b = e.target.closest('[data-open-top]');
@@ -617,7 +745,7 @@ async function boot() {
     $('day').disabled = true; $('day').title = '저장된 시세는 최근 ' + SNAP.day + '일 기준입니다.'; $('day').value = String(SNAP.day);
     $('mode').textContent = '시세 ' + SNAP.generated + ' 기준 (최근 ' + SNAP.day + '일 평균, 매일 아침 갱신)';
   }
-  drawRecent();
+  drawRecent(); drawInv();
   // 첫 화면은 아무것도 불러오지 않고 고르라는 안내만 보여 줍니다.
   $('view').innerHTML = '<div class="card empty pick"><b>물건을 선택하세요</b><span>위 검색창에 아이템 이름을 넣거나, 최근 검색한 아이템을 눌러 주세요.</span></div>';
 }
