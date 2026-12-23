@@ -137,6 +137,9 @@ footer{font-size:13px;color:var(--sub);padding-bottom:36px}
 td.own input{height:40px;width:90px}td.own .src{text-align:left}
 @media(max-width:880px){.layout{grid-template-columns:minmax(0,1fr);gap:14px}.maincol{display:contents}.maincol>section:first-child{order:0}.inv{position:static;order:1}#view{order:2}.slots{grid-template-columns:repeat(auto-fill,minmax(46px,1fr))}.slot.blank:nth-child(n+11){display:none}}
 .mbar{display:none}
+.invupd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 0;padding:12px 14px;border-radius:12px;background:var(--soft);border:1px solid var(--acc);font-size:13px;line-height:1.5}
+.invupd button{flex:none;height:36px;padding:0 14px;border-radius:9px;background:var(--acc);color:#fff;border:0;font-size:13px;font-weight:600;cursor:pointer}
+@media(max-width:600px){.invupd{flex-direction:column;align-items:stretch}.invupd button{height:40px}}
 #day[hidden]{display:none!important}
 /* 한글 이름이 글자 단위로 끊기지 않게: 단어 단위 줄바꿈, 재료 이름 칸 최소 너비 */
 body{word-break:keep-all;overflow-wrap:break-word}
@@ -418,6 +421,12 @@ function srcText(u) {
   return '<span class="src warn">거래 기록 없음 · 직접 입력</span>';
 }
 
+// 인벤토리에 담긴 개수와 위에서 입력한 제작 횟수가 다르면 "인벤토리 업데이트"를 보여 줍니다.
+function invUpdateBar(item) {
+  const g = goalOf(item.id), t = Math.max(1, Math.floor(Number($('times').value) || 1));
+  if (!g || !state.timesTouched || t === g.times) return '';
+  return '<div class="invupd"><span>인벤토리에는 <b>' + g.times.toLocaleString() + '개</b>로 담겨 있어요. 지금 입력한 <b>' + t.toLocaleString() + '개</b>로 바꿀까요? 모은 개수는 그대로 남아요.</span><button type="button" id="invupdate">인벤토리 업데이트</button></div>';
+}
 function render() {
   const v = $('view'), item = state.item;
   if (!item) { v.innerHTML = ''; return; }
@@ -426,7 +435,7 @@ function render() {
   const head = item.comboView ? '<div class="head"><div><h2>' + esc(item.name) + '</h2><div class="meta">조합소 조합 · 넣는 재료를 시세로 계산하고, 나올 수 있는 결과물 시세를 같이 보여 드려요.</div></div></div>' : '<div class="head">' + icon(item.id, 'big') + '<div><h2>' + esc(item.name) + '</h2><div class="meta">' +
     (own && own.status === 'ok' ? '완성품 시세 ' + won(own.avg) + '펩 (' + esc(own.trades) + '건)' : own ? '완성품 거래 기록 없음' : '완성품 시세 불러오는 중') +
     (item.tags && item.tags.length ? ' · ' + esc(item.tags.slice(0, 3).join(', ')) : '') + '</div></div>' +
-    (item.recipes.length ? '<button type="button" class="' + (goalOf(item.id) ? 'ghost ' : '') + 'invbtn" id="invtoggle">' + (goalOf(item.id) ? '인벤토리에서 빼기' : '+ 인벤토리에 추가') + '</button>' : '') + '</div>';
+    (item.recipes.length ? '<button type="button" class="' + (goalOf(item.id) ? 'ghost ' : '') + 'invbtn" id="invtoggle">' + (goalOf(item.id) ? '인벤토리에서 빼기' : '+ 인벤토리에 추가') + '</button>' : '') + '</div>' + invUpdateBar(item);
   if (!item.recipes.length) {
     v.innerHTML = '<div class="card">' + crumb + head + '<div class="empty">' + (item.missing ? '이 아이템은 저장된 데이터에 아직 없어요. 아이템 사전에 제작·교환 재료가 등록되지 않았거나 최근에 추가된 아이템이에요.' : '이 아이템은 아이템 사전에 제작·교환 재료가 등록되어 있지 않아요.') +
       (item.otherSources && item.otherSources.some((x) => /조합소/.test(x)) ? '<br>조합소에서 무작위로 나오는 아이템이라 정해진 재료 조합이 없어요.' : '') +
@@ -591,7 +600,7 @@ function showTip(li) {
 const hideTip = () => { $('invtip').hidden = true; };
 function openGoal(id) {
   const g = goalOf(id); if (!g) return;
-  hideTip(); state.recipe = g.recipe || 0; $('q').value = g.name;
+  hideTip(); state.recipe = g.recipe || 0; $('q').value = g.name; $('times').value = g.times; state.timesTouched = false;
   open(g.id, 'goal');
   if (innerWidth <= 880) $('view').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -694,6 +703,10 @@ $('view').addEventListener('click', (e) => {
   else if (t.dataset.open) open(t.dataset.open, true);
   else if (t.closest('[data-jump]')) document.querySelector('.sum').scrollIntoView({ behavior: 'smooth', block: 'start' });
   else if (t.closest('[data-combo]')) openCombo(t.closest('[data-combo]').dataset.combo, false);
+  else if (t.closest('#invupdate')) {
+    const g = goalOf(state.item.id); if (!g) return;
+    g.times = Math.max(1, Math.floor(Number($('times').value) || 1)); saveInv(); render(); drawInv();
+  }
   else if (t.closest('#invtoggle')) {
     const it = state.item, g = goalOf(it.id);
     if (g) state.inv = state.inv.filter((x) => x !== g);
@@ -773,6 +786,7 @@ $('recent').addEventListener('click', (e) => {
   $('q').value = b.textContent; sugRows = []; drawSug();
   open(b.dataset.openTop, false);
 });
+$('times').addEventListener('input', () => { state.timesTouched = true; });
 ['basis', 'times'].forEach((k) => $(k).addEventListener('input', render));
 $('day').addEventListener('change', () => { if (state.item) { state.prices = {}; open(state.item.id, 'back'); } });
 
