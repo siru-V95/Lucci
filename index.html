@@ -25,7 +25,7 @@ header p{margin:0;max-width:36em;color:#b4bac4}
 header .src-note{font-size:13px;color:#8b929e;text-align:right}
 main{margin-top:-64px;padding-bottom:56px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 2px rgb(0 0 0/.04),0 12px 32px rgb(14 17 22/.08);padding:clamp(18px,2.6vw,30px)}
-.search{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;position:relative}
+.search{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;position:relative}
 input,select,button{font:inherit;font-size:16px;color:inherit}
 input[type=search],input[type=number],select{height:48px;border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:0 14px}
 input[type=search]{font-size:17px}
@@ -133,6 +133,7 @@ footer{font-size:13px;color:var(--sub);padding-bottom:36px}
 td.own input{height:40px;width:90px}td.own .src{text-align:left}
 @media(max-width:880px){.layout{grid-template-columns:minmax(0,1fr);gap:14px}.maincol{display:contents}.maincol>section:first-child{order:0}.inv{position:static;order:1}#view{order:2}.slots{grid-template-columns:repeat(auto-fill,minmax(46px,1fr))}.slot.blank:nth-child(n+11){display:none}}
 .mbar{display:none}
+#day[hidden]{display:none!important}
 /* 한글 이름이 글자 단위로 끊기지 않게: 단어 단위 줄바꿈, 재료 이름 칸 최소 너비 */
 body{word-break:keep-all;overflow-wrap:break-word}
 @media(min-width:601px){.stack td.name{min-width:170px}.stack td.num{white-space:nowrap}.stack input.price{width:120px}td.own input{width:80px}}
@@ -206,7 +207,7 @@ footer{padding-bottom:100px}
     <section class="card" aria-label="아이템 검색">
       <form class="search" id="f" autocomplete="off">
         <input type="search" id="q" placeholder="아이템 이름 (예: UFO마차, 빵)" aria-label="아이템 이름" role="combobox" aria-expanded="false" aria-controls="sug">
-        <select id="day" aria-label="시세 기간">
+        <select id="day" aria-label="시세 기간" hidden>
           <option value="3">최근 3일</option>
           <option value="7" selected>최근 7일</option>
           <option value="14">최근 14일</option>
@@ -750,7 +751,7 @@ async function boot() {
     SNAP = SNAPDATA; api = snapApi;
     if (SNAP.sprite) document.documentElement.style.setProperty('--sprite', 'url(' + SNAP.sprite + ')');
     $('day').disabled = true; $('day').title = '저장된 시세는 최근 ' + SNAP.day + '일 기준입니다.'; $('day').value = String(SNAP.day);
-    $('mode').textContent = '시세 ' + SNAP.generated + ' 기준 (최근 ' + SNAP.day + '일 평균, 매일 아침 갱신)';
+    $('mode').textContent = '시세는 최근 ' + SNAP.day + '일 거래 평균이에요 · ' + SNAP.generated + ' 기준, 매일 아침 갱신';
   }
   drawRecent(); drawInv();
   // 첫 화면은 아무것도 불러오지 않고 고르라는 안내만 보여 줍니다.
