@@ -27,7 +27,7 @@ main{margin-top:-64px;padding-bottom:56px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 2px rgb(0 0 0/.04),0 12px 32px rgb(14 17 22/.08);padding:clamp(18px,2.6vw,30px)}
 .search{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;position:relative}
 input,select,button{font:inherit;font-size:16px;color:inherit}
-input[type=search],input[type=number],select{height:48px;border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:0 14px}
+input[type=search],input[type=number],input.price,select{height:48px;border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:0 14px}
 input[type=search]{font-size:17px}
 input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 button{height:48px;border:0;border-radius:10px;padding:0 22px;background:var(--ink);color:var(--panel);font-weight:600;cursor:pointer;letter-spacing:-.01em}
@@ -350,12 +350,7 @@ function won(n) {
   if (n == null || !isFinite(n)) return '-';
   n = Math.round(n);
   const neg = n < 0; n = Math.abs(n);
-  const eok = Math.floor(n / 1e8), man = Math.floor((n % 1e8) / 1e4), rest = n % 1e4;
-  let s;
-  if (eok) s = eok.toLocaleString() + '억' + (man ? ' ' + man.toLocaleString() + '만' : '');
-  else if (man) s = man.toLocaleString() + '만' + (rest ? ' ' + rest.toLocaleString() : '');
-  else s = rest.toLocaleString();
-  return (neg ? '-' : '') + s;
+  return (neg ? '-' : '') + n.toLocaleString('ko-KR');
 }
 const check = (n) => n >= 1e7 ? '수표 ' + (n / 1e7).toLocaleString(undefined, { maximumFractionDigits: 1 }) + '장' : '';
 
@@ -445,11 +440,11 @@ function render() {
   if (goal && goal.recipe !== state.recipe) { goal.recipe = state.recipe; saveInv(); }
   const c = compute(r, goal ? goal.times : undefined);
   const g = goal ? goalProgress(goal, r, c) : null;
-  const ownTd = (row) => goal ? '<td class="own"><input type="number" min="0" inputmode="numeric" data-own="' + row.it.id + '" value="' + (goal.owned[row.it.id] ?? '') + '" placeholder="0" aria-label="' + esc(row.it.name) + ' 모은 개수"><span class="src">' + (row.on ? Math.min(100, Math.round((goal.owned[row.it.id] || 0) / row.qty * 100)) + '%' : '') + '</span></td>' : '';
+  const ownTd = (row) => goal ? '<td class="own"><input type="number" min="0" max="' + row.qty + '" inputmode="numeric" data-own="' + row.it.id + '" data-max="' + row.qty + '" value="' + (goal.owned[row.it.id] != null ? Math.min(goal.owned[row.it.id], row.qty) : '') + '" placeholder="0" aria-label="' + esc(row.it.name) + ' 모은 개수"><span class="src">' + (row.on ? Math.min(100, Math.round((goal.owned[row.it.id] || 0) / row.qty * 100)) + '%' : '') + '</span></td>' : '';
   const body = c.rows.map((row) => row.header ? '<tr class="grp"><td colspan="' + (goal ? 5 : 4) + '">' + esc(row.header) + '</td></tr>' :
     '<tr class="' + (row.on ? '' : 'off') + '" data-id="' + row.it.id + '"><td class="name"><span class="row">' + icon(row.it.id) + '<a data-open="' + row.it.id + '" title="이 재료 제작비 보기">' + esc(row.it.name) + '</a></span></td>' +
     '<td class="num">' + row.qty.toLocaleString() + '개</td>' + ownTd(row) +
-    '<td><input class="price" type="number" min="0" inputmode="numeric" id="p-' + row.gi + '-' + row.it.id + '" data-price="' + row.it.id + '" value="' + (row.it.u.v == null ? '' : Math.round(row.it.u.v)) + '" placeholder="단가" aria-label="' + esc(row.it.name) + ' 단가">' + srcText(row.it.u) + '</td>' +
+    '<td><input class="price" type="text" inputmode="numeric" id="p-' + row.gi + '-' + row.it.id + '" data-price="' + row.it.id + '" value="' + (row.it.u.v == null ? '' : Math.round(row.it.u.v).toLocaleString('ko-KR')) + '" placeholder="단가" aria-label="' + esc(row.it.name) + ' 단가">' + srcText(row.it.u) + '</td>' +
     '<td class="num">' + (row.c == null ? '-' : won(row.c)) + '</td></tr>').join('');
   const fee = r.peb ? '<tr><td class="name"><span class="row"><span class="ic"></span>제작 수수료 (PEB)</span></td><td></td>' + (goal ? '<td></td>' : '') + '<td></td><td class="num">' + won(r.peb * c.times) + '</td></tr>' : '';
   const sell = own && own.status === 'ok' ? own.avg : null;
@@ -718,15 +713,26 @@ $('view').addEventListener('click', (e) => {
 $('view').addEventListener('change', (e) => {
   const g = state.item && goalOf(state.item.id);
   if (g && e.target.dataset.own) {
-    const n = Math.max(0, Math.floor(Number(e.target.value) || 0));
+    const n = Math.min(Number(e.target.dataset.max) || Infinity, Math.max(0, Math.floor(Number(e.target.value) || 0)));
     if (n) g.owned[e.target.dataset.own] = n; else delete g.owned[e.target.dataset.own];
     saveInv(); render(); drawInv(); return;
   }
   if (g && e.target.id === 'goaltimes') { g.times = Math.max(1, Math.floor(Number(e.target.value) || 1)); saveInv(); render(); drawInv(); return; }
   const id = e.target.dataset.price; if (!id) return;
-  const n = e.target.value === '' ? null : Number(e.target.value);
+  const raw = e.target.value.replace(/[^0-9.]/g, '');
+  const n = raw === '' ? null : Number(raw);
   if (n == null || !isFinite(n)) delete state.manual[id]; else state.manual[id] = n;
   save('ycc.manual', state.manual); render();
+});
+// 입력 중에도: 모은 개수는 필요한 개수를 넘지 않게, 단가는 콤마를 붙여 보여 줍니다.
+$('view').addEventListener('input', (e) => {
+  const t = e.target;
+  if (t.dataset.own && t.dataset.max && Number(t.value) > Number(t.dataset.max)) t.value = t.dataset.max;
+  if (t.dataset.price) {
+    const digits = t.value.replace(/[^0-9]/g, ''), before = t.value.slice(0, t.selectionStart).replace(/[^0-9]/g, '').length;
+    const f = digits ? Number(digits).toLocaleString('ko-KR') : '';
+    if (f !== t.value) { t.value = f; let i = 0, k = 0; while (i < f.length && k < before) { if (/[0-9]/.test(f[i])) k++; i++; } try { t.setSelectionRange(i, i); } catch (er) {} }
+  }
 });
 // 인벤토리 칸: 마우스를 올리면 달성률, 더블클릭하면 상세 화면. 휴대폰은 한 번 누르면 달성률, 한 번 더 누르면 상세 화면.
 let tipFor = null;
