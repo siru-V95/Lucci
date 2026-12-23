@@ -135,14 +135,14 @@ td.own input{height:40px;width:90px}td.own .src{text-align:left}
 .mbar{display:none}
 /* 한글 이름이 글자 단위로 끊기지 않게: 단어 단위 줄바꿈, 재료 이름 칸 최소 너비 */
 body{word-break:keep-all;overflow-wrap:break-word}
-.stack td.name{min-width:170px}.stack td.name a{word-break:keep-all}
-.stack td.num{white-space:nowrap}
-.stack input.price{width:120px}td.own input{width:80px}
-.src{word-break:keep-all}
+@media(min-width:601px){.stack td.name{min-width:170px}.stack td.num{white-space:nowrap}.stack input.price{width:120px}td.own input{width:80px}}
+.stack td.name a{word-break:keep-all}
+.src{word-break:keep-all}.nw{white-space:nowrap}
 .total .v{font-size:clamp(26px,2.4vw,34px);overflow-wrap:anywhere}
 @media(max-width:1599px) and (min-width:601px){.grid{grid-template-columns:minmax(0,1fr)}.sum{position:static;order:-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;align-items:start}.sum>*{margin:0!important}}
 @media(max-width:600px){
-.stack.hasown tr{grid-template-columns:auto minmax(0,.8fr) minmax(0,1fr) auto}
+.stack tr:not(.grp){grid-template-columns:52px minmax(0,1fr)!important;grid-template-areas:'name sub' 'qty price'}.stack.hasown tr:not(.grp){grid-template-columns:52px minmax(0,1fr) minmax(0,1.4fr)!important;grid-template-areas:'name name sub' 'qty own price'}.stack td.name{grid-area:name!important}.stack td:nth-child(2){grid-area:qty}.stack td.own{grid-area:own}.stack:not(.hasown) td:nth-child(3),.stack.hasown td:nth-child(4){grid-area:price}.stack td:last-child{grid-area:sub;align-self:center}.stack.hasown tr:not(.grp){gap:6px 10px}
+.stack td:nth-child(2){white-space:nowrap}.stack td.name{min-width:0}.stack input{min-width:0}.stack .src{white-space:normal;word-break:keep-all}.stack td:last-child{white-space:nowrap}
 .stack.hasown td.own{display:flex;flex-direction:column}.stack.hasown td.own input{width:100%;height:38px;font-size:15px}
 .stack.hasown td:nth-child(4){display:flex;flex-direction:column}.stack.hasown td:nth-child(4) input{height:38px;width:100%;font-size:15px}.stack.hasown td:nth-child(4) .src{font-size:11px}
 .head{flex-wrap:wrap!important}.head .invbtn{margin-left:0;flex-basis:100%}
@@ -412,7 +412,7 @@ function srcText(u) {
   if (u.src === 'manual') return '<span class="src manual">직접 입력 · <a data-reset>시세로</a></span>';
   if (u.src === 'shop') return '<span class="src">상점 판매가 (커뮤니티 글 기준)</span>';
   if (u.src === 'loading') return '<span class="src">시세 불러오는 중</span>';
-  if (u.src === 'market') return '<span class="src">' + (u.p.stale ? '지난 시세(' + esc(u.p.fetchedAt || '') + ') · ' : '') + (u.p.saved ? (SNAP ? '' : '저장된 시세(' + (SNAPDATA ? SNAPDATA.day : 7) + '일) · ') : '') + esc(u.p.trades) + '건 거래 · 최근 ' + esc(u.p.lastDate || '') + '</span>';
+  if (u.src === 'market') return '<span class="src">' + (u.p.stale ? '지난 시세(' + esc(u.p.fetchedAt || '') + ') · ' : '') + (u.p.saved ? (SNAP ? '' : '저장된 시세(' + (SNAPDATA ? SNAPDATA.day : 7) + '일) · ') : '') + esc(u.p.trades) + '건 거래 · <span class="nw">최근 ' + esc(String(u.p.lastDate || '').slice(5)) + '</span></span>';
   if (u.src === 'maintenance') return '<span class="src warn">시세 갱신 시간 · 직접 입력</span>';
   if (u.src === 'error') return '<span class="src warn">시세 오류 · 직접 입력</span>';
   return '<span class="src warn">거래 기록 없음 · 직접 입력</span>';
