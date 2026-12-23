@@ -79,19 +79,19 @@ def main(path="snapshot.js"):
     if "--force" not in sys.argv and snap.get("generated", "") >= today + " 06:00":
         print("오늘 시세는 이미 받았습니다", snap["generated"]); return
     m = Market()
-    markets = [m, m, m]  # 한 세션을 같이 쓰고, 얍카에 무리가 가지 않게 동시에 3개까지만
+    markets = [m] * 5  # 한 세션을 같이 쓰고, 얍카에 무리가 가지 않게 동시에 5개까지만
     out, ok, failed = {}, 0, 0
 
     def one(job):
         i, x = job
         try:
-            p = price(markets[i % 3], x)
+            p = price(markets[i % 5], x)
         except Exception:  # 한 아이템 실패는 어제 시세를 그대로 둡니다
             return x, None
         time.sleep(0.2)
         return x, p
 
-    with ThreadPoolExecutor(3) as pool:
+    with ThreadPoolExecutor(5) as pool:
         for n, (x, p) in enumerate(pool.map(one, enumerate(ids))):
             if p is None:
                 failed += 1
